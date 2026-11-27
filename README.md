@@ -1,5 +1,9 @@
 # ⚡ LeadFlow 360 AI — Enterprise Lead Qualification & CRM Operations Suite
 
+> **[Open the live app ->](https://05leadflow360ai.vercel.app)**
+>
+> Free to use, no signup. This repo is the source; the deployment runs on Vercel's free tier.
+
 ![LeadFlow 360 AI Logo](logo.jpg)
 
 > **Architected & Built with Pride by VoidReformer**  
