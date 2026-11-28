@@ -195,6 +195,15 @@ function storeMode() {
   return sbConfigured() ? 'supabase' : 'sqlite';
 }
 
+// Degraded-mode visibility: name the store actually serving requests.
+// 'supabase' when PostgREST is configured, 'sqlite-wasm' when sql.js loaded,
+// 'memory' for the non-durable in-process fallback.
+function storageTier() {
+  if (sbConfigured()) return 'supabase';
+  if (db && typeof db.export === 'function') return 'sqlite-wasm';
+  return 'memory';
+}
+
 // ---- Async lead helpers (dual-mode: PostgREST when configured, else sql.js/memory) ----
 
 async function listLeads() {
@@ -300,4 +309,4 @@ async function addActivity(leadId, action, details) {
   saveDB();
 }
 
-module.exports = { initDB, saveDB, storeMode, listLeads, getLeadById, insertLead, updateLeadStage, deleteLead, addActivity };
+module.exports = { initDB, saveDB, storeMode, storageTier, listLeads, getLeadById, insertLead, updateLeadStage, deleteLead, addActivity };

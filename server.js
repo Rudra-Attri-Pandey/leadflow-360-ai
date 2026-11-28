@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { initDB, saveDB, storeMode, listLeads, insertLead, updateLeadStage, deleteLead, addActivity } = require('./db');
+const { initDB, saveDB, storeMode, storageTier, listLeads, insertLead, updateLeadStage, deleteLead, addActivity } = require('./db');
 const { analyzeLeadText, processSalesTranscript } = require('./app');
 
 const app = express();
@@ -23,6 +23,14 @@ function requireApiKey(req, res, next) {
 
 app.use(cors({ origin: (process.env.CORS_ORIGINS || 'http://localhost:3005').split(',') }));
 app.use(express.json());
+
+// Degraded-mode visibility: every response names the storage tier that served
+// it (X-Storage-Tier: supabase | sqlite-wasm | memory), so "sometimes the data
+// disappears" is debuggable in production without guessing.
+app.use((req, res, next) => {
+  res.setHeader('X-Storage-Tier', storageTier());
+  next();
+});
 
 // Sensitive-file guard: never expose source, stores, or env files (static
 // serving below serves the project dir, so block internals explicitly).
