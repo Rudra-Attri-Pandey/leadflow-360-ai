@@ -1,5 +1,7 @@
 # LeadFlow 360 AI
 
+[![CI](https://github.com/Rudra-Attri-Pandey/leadflow-360-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Rudra-Attri-Pandey/leadflow-360-ai/actions/workflows/ci.yml)
+
 **Lead qualification and WhatsApp CRM platform with intent scoring, prospect prioritization, sales automation, and pipeline management.**
 
 LeadFlow 360 AI is a CRM prototype that extracts prospect requirements, prioritizes leads and simplifies sales follow-up through structured scoring and WhatsApp-ready responses.
