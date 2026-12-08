@@ -5,6 +5,15 @@ const { initDB, saveDB, storeMode, storageTier, listLeads, insertLead, updateLea
 const { analyzeLeadText, processSalesTranscript } = require('./app');
 
 const app = express();
+
+// Baseline browser response protections; preserve existing frontend behavior.
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 const PORT = process.env.PORT || 3005;
 
 const API_KEY = process.env.API_KEY;
