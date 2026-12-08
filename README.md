@@ -1,6 +1,6 @@
 # LeadFlow 360 AI
 
-**Turn inbound inquiries into qualified opportunities and actionable sales pipelines.**
+**Lead qualification and WhatsApp CRM platform with intent scoring, prospect prioritization, sales automation, and pipeline management.**
 
 LeadFlow 360 AI is a CRM prototype that extracts prospect requirements, prioritizes leads and simplifies sales follow-up through structured scoring and WhatsApp-ready responses.
 
