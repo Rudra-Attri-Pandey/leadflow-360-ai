@@ -15,5 +15,9 @@ test('HTTP validation and application startup', async () => {
     const response = await fetch(base + '/api/leads/ingest', {method:'POST',headers:{'content-type':'application/json'},body:'{}'});
     assert.equal(response.status,400);
     assert.ok((await response.json()).error);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('x-powered-by'), null);
+    
+
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 });
