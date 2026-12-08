@@ -1,5 +1,7 @@
 # ⚡ LeadFlow 360 AI — Enterprise Lead Qualification & CRM Operations Suite
 
+**Intelligent lead qualification and WhatsApp CRM platform featuring 128-dimensional intent scoring, automated lead prioritization, and sales pipeline management.**
+
 > **[Open the live app →](https://05leadflow360ai.vercel.app)**
 >
 > Free to use, no signup. This repo is the source; the deployment runs on Vercel's free tier.
