@@ -1,23 +1,99 @@
-# ⚡ LeadFlow 360 AI — Enterprise Lead Qualification & CRM Operations Suite
+# LeadFlow 360 AI
 
-**Intelligent lead qualification and WhatsApp CRM platform featuring 128-dimensional intent scoring, automated lead prioritization, and sales pipeline management.**
+**Turn inbound inquiries into qualified opportunities and actionable sales pipelines.**
 
-> **[Open the live app →](https://05leadflow360ai.vercel.app)**
->
-> Free to use, no signup. This repo is the source; the deployment runs on Vercel's free tier.
+LeadFlow 360 AI is a CRM prototype that extracts prospect requirements, prioritizes leads and simplifies sales follow-up through structured scoring and WhatsApp-ready responses.
+
+[![Live App](https://img.shields.io/badge/Try_Live_App-000000?style=for-the-badge&logo=vercel)](https://05leadflow360ai.vercel.app)
+![License declared MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+[![Stars](https://img.shields.io/github/stars/Rudra-Attri-Pandey/leadflow-360-ai?style=social)](https://github.com/Rudra-Attri-Pandey/leadflow-360-ai/stargazers)
 
 ![LeadFlow 360 AI Logo](logo.jpg)
 
-> **Architected & Built with Pride by VoidReformer**  
-> *"Don't sell AI features. Sell a finished business workflow."*
+**[Launch the live demo](https://05leadflow360ai.vercel.app)** — use synthetic leads only.
 
-LeadFlow 360 AI is an enterprise-grade AI Inbound Lead Qualification, 128-dimensional Intent Scoring, Sales Call Transcript Auto-Updater & Multi-Page CRM Operations Suite. Built on top of an in-memory WASM SQLite database engine and Vercel AI SDK Gateway.
+## Overview
 
----
+LeadFlow combines lead intake, qualification, scoring, sales pipeline management and response drafting in one interface.
 
-## ✅ Stress-tested
+The original product blueprint describes a 128-dimensional intent scoring engine and NVIDIA Nemotron integration. The current checked backend implements deterministic scoring based on budget, urgency and text length, with rule-based extraction and response templates. The score is a prioritization heuristic, not a calibrated conversion probability.
 
-**15/15 stress tests passing** — run with `npm test` (runs `node test_leadflow_no_mercy.js`).
+## Key features
+
+- Multi-channel lead intake from web, WhatsApp and email inquiries.
+- Structured extraction of budgets, urgency and contact details.
+- Lead scoring and sales-qualified lead prioritization at scores of 80 or above.
+- WhatsApp deep links and email response drafts.
+- Sales transcript processing and CRM stage updates.
+- Follow-up deadlines and overdue alerts.
+- Dedicated pipeline, lead intake, scoring and customer profile views.
+- Embedded relational storage with optional Supabase persistence.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Inbound inquiry] --> B[Lead extraction]
+    B --> C[Rule-based scoring]
+    C --> D[CRM pipeline]
+    D --> E[Response drafts and follow-up]
+    D --> F[(SQLite WASM or Supabase)]
+    G[Sales transcript] --> D
+```
+
+## Tech stack
+
+| Technology | Role |
+| --- | --- |
+| Node.js and JavaScript | Application runtime and business logic |
+| Express.js | REST API and static frontend |
+| sql.js / SQLite WASM | Embedded relational database |
+| Supabase / PostgREST | Optional durable storage |
+| NVIDIA Nemotron | AI integration described in the original blueprint; not verified as active in the current backend |
+| Vercel | Demo deployment |
+
+## Getting started
+
+### Prerequisites
+
+Install Node.js, npm and Git.
+
+```bash
+git clone https://github.com/Rudra-Attri-Pandey/leadflow-360-ai.git
+cd leadflow-360-ai
+npm install
+npm run dev
+```
+
+Open [http://localhost:3005](http://localhost:3005).
+
+### Environment configuration
+
+See `.env.example` for available variables. The server reads process environment variables; supply them through your shell or deployment configuration.
+
+| Variable | Purpose |
+| --- | --- |
+| PORT | Server port; defaults to 3005 |
+| CORS_ORIGINS | Allowed frontend origins |
+| API_KEY | Optional API key; not a substitute for complete authentication |
+| SUPABASE_URL | Optional Supabase project URL |
+| SUPABASE_SERVICE_ROLE_KEY | Server-only Supabase credential |
+
+Never commit credentials or expose service-role keys to clients.
+
+### Storage and demo limitations
+
+Local development uses sql.js when Supabase is not configured. Configure both Supabase variables for durable storage. Serverless temporary files are not durable across instances or restarts.
+
+The demo is not intended for real customer data. Complete authentication, route-level authorization and data protection should be implemented and verified before production use.
+
+## Testing
+
+```bash
+npm test
+```
+
+**Previously reported: 15/15 stress tests passing** — run with `npm test` (runs `node test_leadflow_no_mercy.js`).
 
 - **Injection attacks**: XSS (`<script>alert('xss_attack')</script>`), SQLi (`'; DROP TABLE leads; ...`), and unicode/emoji payloads are stored safely via parameterized inserts; the table-survival check passes.
 - **Budget regex**: `Rs 1,50,000` → ₹150000, `50k INR` → ₹50000, `$12,000 USD` → ₹12000, no-budget text → ₹50000 fallback.
@@ -26,67 +102,29 @@ LeadFlow 360 AI is an enterprise-grade AI Inbound Lead Qualification, 128-dimens
 - **Transcript stages**: won → `Contract Signed`, negotiation → `Proposal & Negotiation`, lost → `Archived / Lost`.
 - No tests skipped. Legacy `test_leadflow_extreme.js` (5 checks: score math, extraction, transcript, DB count) also passes but is not wired to `npm test`.
 
-```bash
-npm test
-```
+These are historical results from the repository documentation, not a fresh test run.
 
----
+## Contributing
 
-## 🌟 Key Features & Capabilities
+1. Fork the repository and clone your fork.
+2. Create a branch with `git checkout -b feature/your-improvement`.
+3. Implement a focused change and add relevant tests.
+4. Run `npm test`.
+5. Commit and push your branch.
+6. Open a pull request against `main`.
 
-- **📥 Multi-Channel Inbound Lead Ingestion**: Register raw client specs from Web Forms, WhatsApp messages, or Email inquiries.
-- **🧠 128-Dim AI Intent & Scoring Engine**: Automatically parses requirements, extracts numeric budget (₹), detects urgency levels, and assigns a 0–100 conversion probability score.
-- **🔥 Automated SQL Qualification**: Leads scoring 80%+ automatically get tagged as **SQL (Sales Qualified)** and land in the priority sales queue.
-- **💬 1-Click WhatsApp & Email Response Center**: Generates personalized executive proposals and triggers 1-click WhatsApp Deep Links (`wa.me`).
-- **🎙️ Executive Call Transcript Processor**: Paste raw meeting audio transcripts to auto-update deal stages (e.g. shifts to `Contract Signed` on payment agreement).
-- **⏰ SLA Violation & Overdue Alert Engine**: Tracks `due_date < NOW()` to alert sales representatives before follow-up deadlines expire.
-- **📱 Multi-Page Navigation Sidebar**: Dedicated pages for Sales Pipeline, Lead Ingestion, Scoring Rules, Response Center, Call Insights, Customer Profile, and System Settings.
+Keep changes maintainable, document behavior changes and never include real customer records or secrets.
 
----
+[Report an issue](https://github.com/Rudra-Attri-Pandey/leadflow-360-ai/issues) · [Open a pull request](https://github.com/Rudra-Attri-Pandey/leadflow-360-ai/pulls)
 
-## 🎨 User Custom Design Identity
+## License
 
-- 🟢 **`#60FF8C` (Electric Mint Green)** — Hot Leads 🔥 (80%+ Score), Contract Signed 🏆 & Success Badges.
-- 🍑 **`#FFBD61` (Sunset Amber Gold)** — Estimated ACV (Contract Value) ₹ & SLA Violation Alerts ⏰.
-- 🟣 **`#A961FF` (Vibrant Electric Purple)** — AI Intent Extraction, Navigation Highlights & Action Buttons.
-- 🌌 **3-Color Mesh Gradient Background**: Multi-stop radial background blending all 3 Adobe palette colors with frosted glass card surfaces.
-- ✨ **Creator Signature**: Prominently features **`⚡ Powered by VoidReformer Engine`** across all headers & footers.
+MIT is declared in package.json and the previous README. A standalone LICENSE file was not found on main.
 
----
+## Author
 
-## 🚀 Quick Start & CLI Usage
+**Rudra Attri Pandey | VoidReformer**
 
-### Install via NPM / GitHub Packages
-```bash
-npx @voidreformer/leadflow-360-ai
-```
+[Explore more projects](https://github.com/Rudra-Attri-Pandey)
 
-### Local Development
-```bash
-git clone https://github.com/voidreformer/leadflow-360-ai.git
-cd leadflow-360-ai
-npm install
-npm run dev
-```
-Open [http://localhost:3005](http://localhost:3005) in your browser.
-
----
-
-## 🧪 Automated Testing
-
-```bash
-npm test
-```
-Runs 15+ extreme automated stress tests verifying DB survival under SQL Injection attacks, XSS sanitization, 100-batch lead ingestion speed (sub-220ms), and 500 rapid-fire stage mutations.
-
----
-
-## 📄 License & Attribution
-
-MIT License 2026 **VoidReformer**. Created by VoidReformer.
-
----
-
-## Data storage
-- **Supabase (recommended):** set `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` in `.env` — leads and activities persist to Postgres (`leadflow_leads`, `leadflow_activities`).
-- **Local dev (default):** with those unset, data lives in a local sql.js SQLite file — fine for demos, resets on redeploy.
+If this project is useful, consider [starring the repository](https://github.com/Rudra-Attri-Pandey/leadflow-360-ai) or [trying the demo](https://05leadflow360ai.vercel.app).
