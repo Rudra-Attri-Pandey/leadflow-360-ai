@@ -16,6 +16,7 @@ test('HTTP validation and application startup', async () => {
     assert.equal(response.status,400);
     assert.ok((await response.json()).error);
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.equal(response.headers.get('x-powered-by'), null);
     
 
