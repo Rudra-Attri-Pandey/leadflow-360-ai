@@ -3,6 +3,10 @@
 ## Versioning
 Preserve the current manifest version until a release is approved. Use SemVer: patch for compatible fixes, minor for compatible features, major for incompatible changes. Use prerelease identifiers for explicitly approved previews. Keep package.json and the root package-lock.json version synchronized using npm version when a version is actually approved; do not overwrite existing tags.
 
+### Package and tag history
+
+The latest GitHub release is [`v1.0.2`](https://github.com/Rudra-Attri-Pandey/leadflow-360-ai/releases/tag/v1.0.2). It linked the scoped `@voidreformer/leadflow-360-ai` package to GitHub Packages. The current `main` manifest declares `leadflow-360-ai@1.0.0` with npmjs.org as its registry. Treat those as distinct package coordinates. Confirm the intended package name and registry, and review application and CLI compatibility before setting the next version. The next production Git tag must be unused and greater than `v1.0.2`.
+
 ## Release readiness checklist
 - [ ] Verify existing tags and published releases; select an unused version.
 - [ ] Review changes and update CHANGELOG.md with accurate release notes.
