@@ -18,7 +18,7 @@ The latest GitHub release is [`v1.0.2`](https://github.com/Rudra-Attri-Pandey/le
 - [ ] Obtain maintainer approval before tagging or publishing; publish notes with limitations and verification evidence.
 
 ## Current release posture
-Known dependency audit failures remain unresolved. Stable release publication is blocked until compatible remediation and fresh validation. No stable release is authorized by this document. Do not equate passing functional CI with security compliance.
+The dependency remediation PR passed its audit and functional CI. Run both checks again for the chosen release commit and verify the intended package registry, deployment, and rollback before publishing.
 
 ## Rollback
 Record the previous deployed commit and configuration before release. If verification fails, stop publication or restore the last known-good deployment using the platform's rollback mechanism. Never rewrite a published tag to hide a failure; document corrections transparently.
