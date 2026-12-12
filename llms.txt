@@ -1,0 +1,26 @@
+# LeadFlow 360 AI
+
+> LeadFlow 360 AI is an Express web app (MIT) for lead intake, deterministic rule-based scoring, a five-stage sales pipeline, WhatsApp and email response drafts, and transcript-driven stage updates. Storage is embedded sql.js or optional Supabase Postgres. There is no LLM call in the current backend; `API_KEY` is optional demo-mode protection for mutating routes.
+
+Run locally with Node 22: `npm install`, then `npm start`, and open
+http://localhost:3005. Verify with `node --test test/api.test.cjs` and
+`npm test` (15 stress checks). There is no health endpoint yet.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/README.md): features, pipeline, setup, environment and storage limits
+- [SKILL.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/SKILL.md): capabilities and invocation
+- [AGENTS.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/AGENTS.md): repo rules, layout and commands for coding agents
+- [ROOM.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/ROOM.md): shared board - current state, open tasks, claim protocol
+- [CONTRIBUTING.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/CONTRIBUTING.md): contribution and PR expectations
+- [SECURITY.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/SECURITY.md): vulnerability reporting and data rules
+- [RELEASING.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/RELEASING.md): release readiness checklist
+- [CHANGELOG.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/CHANGELOG.md): unreleased changes and known limitations
+- [API regression test](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/test/api.test.cjs): HTTP suite
+- [Stress suite](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/test_leadflow_no_mercy.js): 15-check `npm test`
+
+## Optional
+
+- [CLAUDE.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/CLAUDE.md): Claude Code entry point
+- [GEMINI.md](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/GEMINI.md): Gemini CLI and Antigravity entry point
+- [License](https://raw.githubusercontent.com/Rudra-Attri-Pandey/leadflow-360-ai/main/LICENSE): MIT

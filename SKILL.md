@@ -17,7 +17,7 @@ LeadFlow 360 AI is an enterprise-grade AI inbound lead qualification suite with 
 git clone https://github.com/Rudra-Attri-Pandey/leadflow-360-ai.git
 cd leadflow-360-ai
 npm install
-npm run dev
+npm start
 # Open http://localhost:3005
 
 # Live app: https://05leadflow360ai.vercel.app
@@ -30,7 +30,7 @@ npm test  # 15/15 stress tests passing
 
 ## Stack
 - Express.js + sql.js (WASM SQLite) + in-memory fallback
-- NVIDIA Nemotron 3 Ultra 550B via OmniRoute Gateway
+- Deterministic rule-based scoring in `app.js` (no LLM call in the current backend)
 - Supabase PostgREST (optional dual-mode)
 - Glassmorphic multi-page UI
 
