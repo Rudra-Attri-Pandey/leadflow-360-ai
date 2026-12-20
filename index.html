@@ -69,7 +69,7 @@
           <div style="font-size:0.85rem; font-weight:700; color:var(--color-purple-dark);" id="topCustomerName">Customer Account Admin</div>
           <button class="btn btn-primary" onclick="openIngestModal()">+ Register Lead</button>
         </div>
-      </header>
+      <div id="vr-account" hidden><span role="status"></span> <button type="button" class="btn secondary">Sign out</button></div></header>
 
       <div class="content-container">
 
@@ -717,5 +717,6 @@
 
     fetchLeads();
   </script>
+<script src="/auth/account.js" defer></script>
 </body>
 </html>

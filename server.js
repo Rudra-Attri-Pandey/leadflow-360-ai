@@ -1,7 +1,8 @@
+const firebaseAuth = require('./firebase-auth');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { initDB, saveDB, storeMode, storageTier, listLeads, insertLead, updateLeadStage, deleteLead, addActivity } = require('./db');
+const { initDB, saveDB, storeMode, storageTier, listLeads, getLeadById, insertLead, updateLeadStage, deleteLead, addActivity } = require('./db');
 const { analyzeLeadText, processSalesTranscript } = require('./app');
 
 const app = express();
@@ -29,6 +30,7 @@ if (!API_KEY) {
 }
 
 function requireApiKey(req, res, next) {
+  if(firebaseAuth.enabled)return req.user?next():res.sendStatus(401);
   if (!API_KEY) return next(); // demo mode: no key configured, allow
   const provided = req.headers['x-api-key'];
   if (!provided || provided !== API_KEY) {
@@ -57,6 +59,11 @@ app.use((req, res, next) => {
 });
 
 // Serve static assets with explicit root dir
+
+app.use((req,res,next)=>{let p;try{p=decodeURIComponent(req.path);}catch{return res.sendStatus(400);}return /(^|\/)(firebase-auth|firebase-token)\.js$|account-schema\.sql$/i.test(p)?res.sendStatus(404):next();});
+firebaseAuth.install(app,{requireAccount:req=>!['/health','/api/health','/styles.css','/app.js','/logo.svg','/logo.jpg','/logo.png','/favicon.ico'].includes(req.path),storageReady:require('./supabase').storageReady});
+app.use('/auth',(_req,res)=>res.sendStatus(404));
+app.use('/api/auth',(req,res,next)=>firebaseAuth.enabled&&req.method==='POST'?res.status(410).json({error:'Use Google sign-in instead.'}):next());
 app.use(express.static(path.join(__dirname)));
 
 app.get('/api/leads', async (req, res) => {
@@ -123,6 +130,7 @@ app.put('/api/leads/:id/stage', requireApiKey, async (req, res) => {
     if (!validateRouteId(id)) {
       return res.status(400).json({ success: false, error: "Invalid lead ID" });
     }
+    if(firebaseAuth.enabled && !await getLeadById(id)) return res.status(404).json({success:false,error:'Lead not found'});
     const { stage } = req.body;
     const validStages = [
       "Lead Ingestion",
@@ -151,6 +159,7 @@ app.post('/api/leads/:id/transcript', async (req, res) => {
     if (!validateRouteId(id)) {
       return res.status(400).json({ success: false, error: "Invalid lead ID" });
     }
+    if(firebaseAuth.enabled && !await getLeadById(id)) return res.status(404).json({success:false,error:'Lead not found'});
     const { transcript } = req.body;
     if (!transcript) {
       return res.status(400).json({ success: false, error: "transcript text is required" });
@@ -172,6 +181,7 @@ app.delete('/api/leads/:id', requireApiKey, async (req, res) => {
     if (!validateRouteId(id)) {
       return res.status(400).json({ success: false, error: "Invalid lead ID" });
     }
+    if(firebaseAuth.enabled && !await getLeadById(id)) return res.status(404).json({success:false,error:'Lead not found'});
     await deleteLead(id);
     res.json({ success: true, message: "Lead record deleted" });
   } catch (err) {
