@@ -29,7 +29,12 @@ if (!API_KEY) {
 }
 
 function requireApiKey(req, res, next) {
-  if (!API_KEY) return next(); // demo mode: no key configured, allow
+  if (!API_KEY) {
+    if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+      return res.status(503).json({ success: false, error: 'Authentication not configured (missing API_KEY)' });
+    }
+    return next(); // local dev demo mode only
+  }
   const provided = req.headers['x-api-key'];
   if (!provided || provided !== API_KEY) {
     return res.status(401).json({ success: false, error: 'Invalid or missing API key' });
@@ -52,14 +57,16 @@ app.use((req, res, next) => {
 // serving below serves the project dir, so block internals explicitly).
 const SENSITIVE = /(^|\/)(server|db|supabase)\.js$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git/i;
 app.use((req, res, next) => {
-  if (SENSITIVE.test(req.path)) return res.status(404).json({ error: 'Not found' });
+  let p;
+  try { p = decodeURIComponent(req.path); } catch { return res.sendStatus(400); }
+  if (SENSITIVE.test(p)) return res.status(404).json({ error: 'Not found' });
   next();
 });
 
 // Serve static assets with explicit root dir
 app.use(express.static(path.join(__dirname)));
 
-app.get('/api/leads', async (req, res) => {
+app.get('/api/leads', requireApiKey, async (req, res) => {
   try {
     const leads = await listLeads();
 
@@ -85,7 +92,7 @@ app.get('/api/leads', async (req, res) => {
   }
 });
 
-app.post('/api/leads/ingest', async (req, res) => {
+app.post('/api/leads/ingest', requireApiKey, async (req, res) => {
   try {
     const { raw_text, name, contact, phone } = req.body;
     if (!raw_text) {
@@ -145,7 +152,7 @@ app.put('/api/leads/:id/stage', requireApiKey, async (req, res) => {
   }
 });
 
-app.post('/api/leads/:id/transcript', async (req, res) => {
+app.post('/api/leads/:id/transcript', requireApiKey, async (req, res) => {
   try {
     const { id } = req.params;
     if (!validateRouteId(id)) {
@@ -182,7 +189,7 @@ app.delete('/api/leads/:id', requireApiKey, async (req, res) => {
 // Wildcard Route — serve index.html for all SPA non-API requests
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api')) {
-    return res.status(444).json({ error: "API endpoint not found" });
+    return res.status(404).json({ error: "API endpoint not found" });
   }
   res.sendFile(path.join(__dirname, 'index.html'));
 });
