@@ -1,13 +1,8 @@
 // LeadFlow 360 AI — External browser client script (CSP-safe: script-src 'self').
-// API key header helper — reads from localStorage (user-provided, never hardcoded).
-// Single-tenant key — not a multi-user authentication system.
+// Uses same-origin HttpOnly session cookies in Firebase account mode.
+// Never embeds shared backend credentials or stores API keys in browser storage.
 (function () {
   'use strict';
-
-  function getApiKeyHeaders() {
-    const key = localStorage.getItem('lf_api_key') || '';
-    return key ? { 'x-api-key': key } : {};
-  }
 
   function showApiError(message) {
     const status = document.getElementById('apiKeyStatus');
@@ -20,49 +15,13 @@
   }
 
   async function apiFetch(url, opts) {
-    const mergedHeaders = { 'Content-Type': 'application/json', ...getApiKeyHeaders(), ...(opts && opts.headers ? opts.headers : {}) };
-    const res = await fetch(url, { ...opts, headers: mergedHeaders });
-    if (res.status === 401) { showApiError('Authentication required: please enter a valid API key.'); return null; }
-    if (res.status === 503) { showApiError('Authentication not configured on server.'); return null; }
+    const mergedHeaders = { 'Content-Type': 'application/json', ...(opts && opts.headers ? opts.headers : {}) };
+    const res = await fetch(url, { credentials: 'same-origin', ...opts, headers: mergedHeaders });
+    if (res.status === 401) { showApiError('Sign in required to access workspace leads.'); return null; }
+    if (res.status === 403) { showApiError('Request rejected by origin security policy.'); return null; }
+    if (res.status === 503) { showApiError('Authentication or account storage not configured on server.'); return null; }
     if (!res.ok) { showApiError(`Server error: HTTP ${res.status}`); return null; }
     return res.json();
-  }
-
-  function saveApiKey() {
-    const input = document.getElementById('settingApiKey');
-    if (!input) return;
-    const key = input.value.trim();
-    localStorage.setItem('lf_api_key', key);
-    const status = document.getElementById('apiKeyStatus');
-    if (status) {
-      status.style.color = key ? 'var(--color-success)' : 'var(--text-muted)';
-      status.textContent = key ? 'API key saved (browser localStorage only).' : 'API key cleared.';
-    }
-  }
-
-  function clearApiKey() {
-    const input = document.getElementById('settingApiKey');
-    if (!input) return;
-    input.value = '';
-    localStorage.removeItem('lf_api_key');
-    const status = document.getElementById('apiKeyStatus');
-    if (status) {
-      status.style.color = 'var(--text-muted)';
-      status.textContent = 'API key cleared.';
-    }
-  }
-
-  function prefillApiKey() {
-    const input = document.getElementById('settingApiKey');
-    const saved = localStorage.getItem('lf_api_key');
-    if (input && saved) {
-      input.value = saved;
-      const status = document.getElementById('apiKeyStatus');
-      if (status) {
-        status.style.color = 'var(--color-success)';
-        status.textContent = 'API key loaded from browser storage.';
-      }
-    }
   }
 
   const STAGES = [
@@ -131,17 +90,17 @@
   async function fetchLeads() {
     const status = document.getElementById('apiKeyStatus');
     try {
-      const res = await fetch('/api/leads', { headers: getApiKeyHeaders() });
+      const res = await fetch('/api/leads', { credentials: 'same-origin' });
       if (res.status === 401) {
         if (status) {
-          status.textContent = 'Authentication required: please enter a valid API key.';
+          status.textContent = 'Sign in required to access workspace leads.';
           status.style.color = 'var(--color-error)';
         }
         return;
       }
       if (res.status === 503) {
         if (status) {
-          status.textContent = 'Authentication not configured on server: set API_KEY environment variable.';
+          status.textContent = 'Authentication or account storage not configured on server.';
           status.style.color = 'var(--color-error)';
         }
         return;
@@ -408,13 +367,6 @@
         case 'save-profile':
           saveCustomerProfile();
           break;
-        case 'save-api-key':
-          saveApiKey();
-          fetchLeads();
-          break;
-        case 'clear-api-key':
-          clearApiKey();
-          break;
         case 'copy-install':
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText('npm install leadflow-360-ai').then(() => alert('Copied to clipboard!')).catch(() => {});
@@ -431,10 +383,7 @@
     document.addEventListener('change', (event) => {
       const target = event.target;
       if (!target || !target.getAttribute) return;
-      const action = target.getAttribute('data-action');
-      if (action === 'save-api-key-only') {
-        saveApiKey();
-      } else if (action === 'update-stage') {
+      if (target.getAttribute('data-action') === 'update-stage') {
         updateStage(Number(target.getAttribute('data-lead-id')), target.value);
       }
     });
@@ -442,7 +391,6 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     bindEvents();
-    prefillApiKey();
     fetchLeads();
   });
 })();

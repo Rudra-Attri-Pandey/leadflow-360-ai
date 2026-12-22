@@ -1,9 +1,10 @@
+const firebaseAuth = require('./firebase-auth');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const path = require('path');
 const crypto = require('crypto');
-const { initDB, saveDB, storeMode, storageTier, listLeads, insertLead, updateLeadStage, deleteLead, addActivity } = require('./db');
+const { initDB, saveDB, storeMode, storageTier, listLeads, getLeadById, insertLead, updateLeadStage, deleteLead, addActivity } = require('./db');
 const { analyzeLeadText, processSalesTranscript } = require('./app');
 
 const app = express();
@@ -43,6 +44,9 @@ if (!API_KEY) {
 }
 
 function requireApiKey(req, res, next) {
+  if (firebaseAuth.enabled) {
+    return req.user ? next() : res.status(401).json({ success: false, error: 'Sign in with Google to continue.' });
+  }
   if (!API_KEY) {
     if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
       return res.status(503).json({ success: false, error: 'Authentication not configured (missing API_KEY)' });
@@ -76,6 +80,46 @@ app.use((req, res, next) => {
   next();
 });
 
+// Block internal server/auth modules and schema proposals BEFORE auth middleware
+// so private files always return 404 (never 401/303).
+app.use((req, res, next) => {
+  let p = req.path;
+  for (let i = 0; i < 3; i++) {
+    let decoded;
+    try { decoded = decodeURIComponent(p); } catch { return res.sendStatus(400); }
+    if (decoded === p) break;
+    p = decoded;
+  }
+  const lower = p.toLowerCase();
+  if (/(^|\/)(server|app|db|supabase|firebase-auth|firebase-token)\.js$|(^|\/)account-schema\.sql$|(^|\/)firebase-auth-rollout\.md$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git|(^|\/)\.(server|app|db|supabase)\.js$/i.test(lower)) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  next();
+});
+
+// Optional Void Reformer Firebase Google Sign-In mode (APP_AUTH_MODE=firebase).
+// When enabled, all workspace pages and /api/leads* routes require a verified
+// __Host-vr-session HttpOnly cookie and exact APP_AUTH_ORIGIN on writes.
+firebaseAuth.install(app, {
+  requireAccount: (req) => !['/health', '/api/health', '/styles.css', '/client.js', '/logo.svg', '/logo.jpg', '/logo.png', '/favicon.ico'].includes(req.path.toLowerCase()),
+  storageReady: require('./supabase').storageReady,
+});
+app.use('/auth', (_req, res) => res.status(404).json({ error: 'Not found' }));
+app.use('/api/auth', (req, res, next) => (
+  firebaseAuth.enabled && req.method === 'POST'
+    ? res.status(410).json({ error: 'Use Google sign-in instead.' })
+    : next()
+));
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    authMode: firebaseAuth.enabled ? 'firebase' : 'api-key',
+    authConfigured: firebaseAuth.enabled ? firebaseAuth.configured : Boolean(API_KEY),
+    storageTier: storageTier(),
+  });
+});
+
 // SECURITY: Explicit public asset allowlist — backend app.js is NEVER served.
 // Iteratively decode + lowercase paths before blocklist/allowlist matching so
 // encoded, double-encoded, case-variant, doc, test, and unknown paths return 404.
@@ -88,10 +132,10 @@ const LEADFLOW_PUBLIC_ASSETS = new Map([
   ['/logo.svg', ['logo.svg', 'image/svg+xml']],
 ]);
 const LEADFLOW_BLOCKED_PREFIXES = ['/agents.md', '/room.md', '/skill.md', '/claude.md', '/gemini.md', '/llms.txt', '/readme.md', '/test/', '/docs/'];
-const LEADFLOW_BLOCKED_FILES = ['/package.json', '/package-lock.json', '/vercel.json', '/server.js', '/app.js', '/db.js', '/supabase.js', '/.env', '/.npmrc'];
-const SENSITIVE = /(^|\/)(server|app|db|supabase)\.js$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git|(^|\/)\.(server|app|db|supabase)\.js$/i;
+const LEADFLOW_BLOCKED_FILES = ['/package.json', '/package-lock.json', '/vercel.json', '/server.js', '/app.js', '/db.js', '/supabase.js', '/firebase-auth.js', '/firebase-token.js', '/account-schema.sql', '/firebase-auth-rollout.md', '/.env', '/.npmrc'];
+const SENSITIVE = /(^|\/)(server|app|db|supabase|firebase-auth|firebase-token)\.js$|(^|\/)account-schema\.sql$|(^|\/)firebase-auth-rollout\.md$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git|(^|\/)\.(server|app|db|supabase)\.js$/i;
 app.use((req, res, next) => {
-  if (req.path.startsWith('/api')) return next();
+  if (req.path.startsWith('/api') || req.path.startsWith('/auth')) return next();
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(404).json({ error: 'Not found' });
   let p = req.path;
   for (let i = 0; i < 3; i++) {
@@ -178,6 +222,9 @@ app.put('/api/leads/:id/stage', requireApiKey, async (req, res) => {
     if (!validateRouteId(id)) {
       return res.status(400).json({ success: false, error: "Invalid lead ID" });
     }
+    if (firebaseAuth.enabled && !(await getLeadById(id))) {
+      return res.status(404).json({ success: false, error: 'Lead not found' });
+    }
     const { stage } = req.body;
     const validStages = [
       "Lead Ingestion",
@@ -206,6 +253,9 @@ app.post('/api/leads/:id/transcript', requireApiKey, async (req, res) => {
     if (!validateRouteId(id)) {
       return res.status(400).json({ success: false, error: "Invalid lead ID" });
     }
+    if (firebaseAuth.enabled && !(await getLeadById(id))) {
+      return res.status(404).json({ success: false, error: 'Lead not found' });
+    }
     const { transcript } = req.body;
     if (!transcript) {
       return res.status(400).json({ success: false, error: "transcript text is required" });
@@ -226,6 +276,9 @@ app.delete('/api/leads/:id', requireApiKey, async (req, res) => {
     const { id } = req.params;
     if (!validateRouteId(id)) {
       return res.status(400).json({ success: false, error: "Invalid lead ID" });
+    }
+    if (firebaseAuth.enabled && !(await getLeadById(id))) {
+      return res.status(404).json({ success: false, error: 'Lead not found' });
     }
     await deleteLead(id);
     res.json({ success: true, message: "Lead record deleted" });

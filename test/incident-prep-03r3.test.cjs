@@ -115,13 +115,18 @@ test('LeadFlow: static guard blocks sensitive files', async () => {
   }
 });
 
-test('LeadFlow: index.html is CSP-safe (external client.js, no inline scripts or handlers)', async () => {
+test('LeadFlow: index.html is CSP-safe (external client.js + account.js, no inline scripts or handlers, no localStorage keys)', async () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('<script src="/client.js" defer></script>'), 'index.html must load /client.js');
-  assert.ok(!/<script(?:\s[^>]*)?>[\s\S]+?<\/script>/i.test(html.replace(/<script\s+src="\/client\.js"\s+defer><\/script>/i, '')), 'index.html must not contain inline scripts');
+  assert.ok(html.includes('<script src="/auth/account.js" defer></script>'), 'index.html must load /auth/account.js');
+  const stripped = html
+    .replace(/<script\s+src="\/client\.js"\s+defer><\/script>/i, '')
+    .replace(/<script\s+src="\/auth\/account\.js"\s+defer><\/script>/i, '');
+  assert.ok(!/<script(?:\s[^>]*)?>[\s\S]*?<\/script>/i.test(stripped), 'index.html must not contain inline scripts');
   assert.ok(!/\son(click|change|submit|input)=/i.test(html), 'index.html must not contain inline event handlers');
   const clientJs = fs.readFileSync(path.join(__dirname, '..', 'client.js'), 'utf8');
   assert.ok(!/\son(click|change|submit|input)=/i.test(clientJs), 'client.js must not inject inline event handlers');
+  assert.ok(!/localStorage|lf_api_key|x-api-key/i.test(clientJs), 'client.js must not store API keys in localStorage');
 });
 
 test('LeadFlow: non-existent API route returns 404 not 444', async () => {

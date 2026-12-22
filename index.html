@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div style="background:#fff8e1;color:#5d4037;font-size:12px;padding:6px 12px;display:flex;justify-content:center;align-items:center;gap:8px;border-bottom:1px solid #ffe0b2;text-align:center;" role="note"><span>Demo mode — your data lives in temporary storage and resets when the server restarts or redeploys.</span><button type="button" aria-label="Dismiss" data-action="dismiss-banner" style="background:none;border:none;cursor:pointer;font-size:14px;line-height:1;color:inherit;">×</button></div>
+  <div id="local-storage-note" style="background:#fff8e1;color:#5d4037;font-size:12px;padding:6px 12px;display:flex;justify-content:center;align-items:center;gap:8px;border-bottom:1px solid #ffe0b2;text-align:center;" role="note"><span>Local-only or temporary storage may reset after a server restart or redeploy.</span><button type="button" aria-label="Dismiss" data-action="dismiss-banner" style="background:none;border:none;cursor:pointer;font-size:14px;line-height:1;color:inherit;">×</button></div>
 
   <div class="app-layout">
 
@@ -67,6 +67,7 @@
         <h2 id="view-page-title" style="font-size:1.4rem; font-weight:900;">Product Showcase & Landing Page</h2>
         <div style="display:flex; align-items:center; gap:16px;">
           <div style="font-size:0.85rem; font-weight:700; color:var(--color-purple-dark);" id="topCustomerName">Customer Account Admin</div>
+          <div id="vr-account" hidden style="display:flex; align-items:center; gap:8px;"><span role="status" style="font-size:0.8rem; font-weight:600; color:var(--text-muted);"></span> <button type="button" class="btn btn-secondary btn-sm">Sign out</button></div>
           <button class="btn btn-primary" data-action="open-ingest">+ Register Lead</button>
         </div>
       </header>
@@ -376,14 +377,9 @@
               </div>
             </div>
             <div style="margin-top:24px;">
-              <label style="font-weight:700; display:block; margin-bottom:6px;">API Key (for authenticated API access)</label>
-              <input type="password" id="settingApiKey" placeholder="Enter API key" style="width:100%; padding:8px; border:1px solid var(--color-border); border-radius:6px; margin-bottom:8px;" data-action="save-api-key-only"/>
-              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">Stored in browser localStorage only. Never embedded in code. Single-tenant key — not a multi-user auth system.</p>
-              <div style="display:flex; gap:8px; margin-top:12px;">
-                <button class="btn btn-mint" data-action="save-api-key">💾 Save & Refresh</button>
-                <button class="btn btn-secondary" data-action="clear-api-key">🗑️ Clear Key</button>
-              </div>
-              <div id="apiKeyStatus" style="font-size:0.85rem; margin-top:8px;"></div>
+              <label style="font-weight:700; display:block; margin-bottom:6px;">Account Authentication</label>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">When Firebase Google Sign-In mode is enabled (<code>APP_AUTH_MODE=firebase</code>), authentication uses a server-verified <code>HttpOnly; Secure; SameSite=Lax</code> session cookie (<code>__Host-vr-session</code>) with per-owner Supabase RLS isolation. Shared backend credentials are never exposed or stored in browser storage.</p>
+              <div id="apiKeyStatus" role="status" style="font-size:0.85rem; margin-top:8px;"></div>
             </div>
           </div>
         </section>
@@ -442,7 +438,8 @@
     </div>
   </div>
 
-  <!-- SPA Router & Multi-Page View Logic (external CSP-safe script) -->
+  <!-- SPA Router & Multi-Page View Logic (external CSP-safe scripts) -->
+  <script src="/auth/account.js" defer></script>
   <script src="/client.js" defer></script>
 </body>
 </html>
