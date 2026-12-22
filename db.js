@@ -16,7 +16,7 @@ try {
 
 const isVercel = process.env.VERCEL === '1' || process.env.NOW_BUILDER === '1';
 const dbDir = isVercel ? '/tmp' : __dirname;
-const dbPath = path.join(dbDir, 'leadflow.db');
+const dbPath = process.env.DATABASE_PATH || path.join(dbDir, 'leadflow.db');
 
 let db = null;
 let memoryStore = [];

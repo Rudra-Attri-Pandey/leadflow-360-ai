@@ -377,9 +377,13 @@
             </div>
             <div style="margin-top:24px;">
               <label style="font-weight:700; display:block; margin-bottom:6px;">API Key (for authenticated API access)</label>
-              <input type="password" id="settingApiKey" placeholder="Enter API key" style="width:100%; padding:8px; border:1px solid var(--color-border); border-radius:6px; margin-bottom:8px;" onchange="localStorage.setItem('lf_api_key', this.value);"/>
-              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">Stored in browser localStorage only. Never embedded in code.</p>
-              <button class="btn btn-mint" onclick="alert('Settings saved successfully!')">💾 Save Settings</button>
+              <input type="password" id="settingApiKey" placeholder="Enter API key" style="width:100%; padding:8px; border:1px solid var(--color-border); border-radius:6px; margin-bottom:8px;" onchange="saveApiKey();"/>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">Stored in browser localStorage only. Never embedded in code. Single-tenant key — not a multi-user auth system.</p>
+              <div style="display:flex; gap:8px; margin-top:12px;">
+                <button class="btn btn-mint" onclick="saveApiKey(); fetchLeads();">💾 Save & Refresh</button>
+                <button class="btn btn-secondary" onclick="clearApiKey();">🗑️ Clear Key</button>
+              </div>
+              <div id="apiKeyStatus" style="font-size:0.85rem; margin-top:8px;"></div>
             </div>
           </div>
         </section>
@@ -447,6 +451,62 @@
       return key ? { 'x-api-key': key } : {};
     }
 
+    function showApiError(message) {
+      const status = document.getElementById('apiKeyStatus');
+      if (status) {
+        status.textContent = message;
+        status.style.color = 'var(--color-error)';
+      } else {
+        alert(message);
+      }
+    }
+
+    async function apiFetch(url, opts) {
+      const res = await fetch(url, { headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() }, ...opts });
+      if (res.status === 401) { showApiError('Authentication required: please enter a valid API key.'); return null; }
+      if (res.status === 503) { showApiError('Authentication not configured on server.'); return null; }
+      if (!res.ok) { showApiError(`Server error: HTTP ${res.status}`); return null; }
+      return res.json();
+    }
+
+    function saveApiKey() {
+      const input = document.getElementById('settingApiKey');
+      if (!input) return;
+      const key = input.value.trim();
+      localStorage.setItem('lf_api_key', key);
+      const status = document.getElementById('apiKeyStatus');
+      if (status) {
+        status.style.color = key ? 'var(--color-success)' : 'var(--text-muted)';
+        status.textContent = key ? 'API key saved (browser localStorage only).' : 'API key cleared.';
+      }
+    }
+
+    function clearApiKey() {
+      const input = document.getElementById('settingApiKey');
+      if (!input) return;
+      input.value = '';
+      localStorage.removeItem('lf_api_key');
+      const status = document.getElementById('apiKeyStatus');
+      if (status) {
+        status.style.color = 'var(--text-muted)';
+        status.textContent = 'API key cleared.';
+      }
+    }
+
+    // Pre-fill API key input on load
+    (function prefillApiKey() {
+      const input = document.getElementById('settingApiKey');
+      const saved = localStorage.getItem('lf_api_key');
+      if (input && saved) {
+        input.value = saved;
+        const status = document.getElementById('apiKeyStatus');
+        if (status) {
+          status.style.color = 'var(--color-success)';
+          status.textContent = 'API key loaded from browser storage.';
+        }
+      }
+    })();
+
     const STAGES = [
       "Lead Ingestion",
       "SQL (Sales Qualified)",
@@ -512,13 +572,31 @@
     async function fetchLeads() {
       try {
         const res = await fetch('/api/leads', { headers: getApiKeyHeaders() });
+        if (res.status === 401) {
+          document.getElementById('apiKeyStatus').textContent = 'Authentication required: please enter a valid API key.';
+          document.getElementById('apiKeyStatus').style.color = 'var(--color-error)';
+          return;
+        }
+        if (res.status === 503) {
+          document.getElementById('apiKeyStatus').textContent = 'Authentication not configured on server: set API_KEY environment variable.';
+          document.getElementById('apiKeyStatus').style.color = 'var(--color-error)';
+          return;
+        }
+        if (!res.ok) {
+          document.getElementById('apiKeyStatus').textContent = `Server error: HTTP ${res.status}`;
+          document.getElementById('apiKeyStatus').style.color = 'var(--color-error)';
+          return;
+        }
         const data = await res.json();
         if (data.success) {
           cachedLeads = data.leads;
           renderDashboard(data.stats, data.leads);
+          const status = document.getElementById('apiKeyStatus');
+          if (status) { status.textContent = 'Leads loaded.'; status.style.color = 'var(--color-success)'; }
         }
       } catch (err) {
-        console.error("Error fetching leads:", err);
+        document.getElementById('apiKeyStatus').textContent = 'Error fetching leads: ' + err.message;
+        document.getElementById('apiKeyStatus').style.color = 'var(--color-error)';
       }
     }
 
@@ -629,13 +707,11 @@
       const raw_text = document.getElementById('pageLeadText').value;
       if (!raw_text) return alert("Please enter requirement text");
 
-      const res = await fetch('/api/leads/ingest', {
+      const data = await apiFetch('/api/leads/ingest', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ name, contact, phone, raw_text })
       });
-      const data = await res.json();
-      if (data.success) {
+      if (data && data.success) {
         alert("Lead Ingested & Qualified!");
         fetchLeads();
         switchView('pipeline-view');
@@ -647,13 +723,11 @@
       const transcript = document.getElementById('insightsTranscriptText').value;
       if (!transcript) return alert("Please enter transcript text");
 
-      const res = await fetch(`/api/leads/${leadId}/transcript`, {
+      const data = await apiFetch(`/api/leads/${leadId}/transcript`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ transcript })
       });
-      const data = await res.json();
-      if (data.success) {
+      if (data && data.success) {
         alert("Meeting Insights Processed!");
         fetchLeads();
         switchView('pipeline-view');
@@ -661,13 +735,11 @@
     }
 
     async function updateStage(leadId, newStage) {
-      const res = await fetch(`/api/leads/${leadId}/stage`, {
+      const data = await apiFetch(`/api/leads/${leadId}/stage`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ stage: newStage })
       });
-      const data = await res.json();
-      if (data.success) fetchLeads();
+      if (data && data.success) fetchLeads();
     }
 
     function openIngestModal() { document.getElementById('ingestModal').classList.add('active'); }
@@ -678,13 +750,11 @@
       const phone = document.getElementById('leadPhoneInput').value;
       const raw_text = document.getElementById('rawTextInput').value;
       if (!raw_text) return alert("Please enter raw text");
-      const res = await fetch('/api/leads/ingest', {
+      const data = await apiFetch('/api/leads/ingest', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ name, contact, phone, raw_text })
       });
-      const data = await res.json();
-      if (data.success) {
+      if (data && data.success) {
         closeIngestModal();
         document.getElementById('rawTextInput').value = '';
         fetchLeads();
@@ -700,13 +770,11 @@
       const leadId = document.getElementById('transcriptLeadId').value;
       const transcript = document.getElementById('transcriptInput').value;
       if (!transcript) return alert("Please enter transcript");
-      const res = await fetch(`/api/leads/${leadId}/transcript`, {
+      const data = await apiFetch(`/api/leads/${leadId}/transcript`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ transcript })
       });
-      const data = await res.json();
-      if (data.success) {
+      if (data && data.success) {
         closeTranscriptModal();
         document.getElementById('transcriptInput').value = '';
         fetchLeads();

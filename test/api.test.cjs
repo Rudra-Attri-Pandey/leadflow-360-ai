@@ -1,6 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+
+const TEST_DB_PATH = path.join(os.tmpdir(), 'leadflow-360-ai-api-test.db');
+process.env.DATABASE_PATH = TEST_DB_PATH;
+
 process.env.NODE_ENV = 'production';
 process.env.JWT_SECRET = 'local-test-only-not-a-production-secret';
 process.env.ADMIN_PASSWORD = 'local-test-only';
@@ -21,4 +28,9 @@ test('HTTP validation and application startup', async () => {
     assert.equal(response.headers.get('x-powered-by'), null);
 
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+});
+
+// Cleanup temp DB
+process.on('exit', () => {
+  try { fs.rmSync(TEST_DB_PATH, { force: true }); } catch {}
 });

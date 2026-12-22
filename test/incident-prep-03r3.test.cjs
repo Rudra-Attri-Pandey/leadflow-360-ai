@@ -144,3 +144,8 @@ test('LeadFlow: source contains requireApiKey on lead routes', async () => {
   assert.ok(src.includes('decodeURIComponent(req.path)'), 'Static guard should decode URL-encoded paths');
   assert.ok(!src.includes('status(444)'), 'Should not use non-standard 444 status');
 });
+
+// Guaranteed temp DB cleanup after all tests complete
+process.on('exit', () => {
+  try { fs.rmSync(TEST_DB_PATH, { force: true }); } catch {}
+});

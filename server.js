@@ -1,6 +1,8 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const path = require('path');
+const crypto = require('crypto');
 const { initDB, saveDB, storeMode, storageTier, listLeads, insertLead, updateLeadStage, deleteLead, addActivity } = require('./db');
 const { analyzeLeadText, processSalesTranscript } = require('./app');
 
@@ -15,6 +17,18 @@ app.use('/api', (_req, res, next) => {
 
 // Baseline browser response protections; preserve existing frontend behavior.
 app.disable('x-powered-by');
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:'],
+      connectSrc: ["'self'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+}));
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -36,10 +50,19 @@ function requireApiKey(req, res, next) {
     return next(); // local dev demo mode only
   }
   const provided = req.headers['x-api-key'];
-  if (!provided || provided !== API_KEY) {
+  if (!provided || !API_KEY || !timingSafeEqualStr(provided, API_KEY)) {
     return res.status(401).json({ success: false, error: 'Invalid or missing API key' });
   }
   next();
+}
+
+// Constant-time string comparison to prevent timing attacks on API_KEY.
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 app.use(cors({ origin: (process.env.CORS_ORIGINS || 'http://localhost:3005').split(',') }));
@@ -63,8 +86,31 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve static assets with explicit root dir
-app.use(express.static(path.join(__dirname)));
+// Public asset allowlist — only explicitly named frontend assets are served.
+// Everything else (server.js, db.js, .env, .git, AGENTS.md, test/, docs/, vercel.json, etc.) is blocked by default.
+function serveLeadFlowAsset(fileName, contentType) {
+  return (_req, res) => {
+    res.setHeader('Content-Type', contentType);
+    res.sendFile(path.join(__dirname, fileName));
+  };
+}
+
+app.get('/', serveLeadFlowAsset('index.html', 'text/html'));
+app.get('/app.js', serveLeadFlowAsset('app.js', 'application/javascript'));
+app.get('/styles.css', serveLeadFlowAsset('styles.css', 'text/css'));
+app.get('/logo.jpg', serveLeadFlowAsset('logo.jpg', 'image/jpeg'));
+app.get('/logo.svg', serveLeadFlowAsset('logo.svg', 'image/svg+xml'));
+
+// Explicitly block internal docs, test artifacts, config, and server files.
+const LEADFLOW_BLOCKED_PREFIXES = ['/AGENTS.md', '/ROOM.md', '/SKILL.md', '/CLAUDE.md', '/GEMINI.md', '/llms.txt', '/README.md', '/test/', '/docs/'];
+const LEADFLOW_BLOCKED_FILES = ['/package.json', '/package-lock.json', '/vercel.json', '/server.js', '/db.js', '/supabase.js', '/.env', '/.npmrc'];
+app.use((req, res, next) => {
+  const p = req.path;
+  if (LEADFLOW_BLOCKED_PREFIXES.some(prefix => p.startsWith(prefix)) || LEADFLOW_BLOCKED_FILES.includes(p)) {
+    return res.status(404).send('Not found');
+  }
+  next();
+});
 
 app.get('/api/leads', requireApiKey, async (req, res) => {
   try {
