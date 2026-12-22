@@ -158,7 +158,7 @@ test('LeadFlow: source contains requireApiKey on lead routes', async () => {
   assert.ok(src.includes(getLeads), 'GET /api/leads should use requireApiKey');
   assert.ok(src.includes(postIngest), 'POST /api/leads/ingest should use requireApiKey');
   assert.ok(src.includes(postTranscript), 'POST /api/leads/:id/transcript should use requireApiKey');
-  assert.ok(src.includes('decodeURIComponent(req.path)'), 'Static guard should decode URL-encoded paths');
+  assert.ok(src.includes('decodeURIComponent(p)'), 'Static guard should iteratively decode URL-encoded paths');
   assert.ok(!src.includes('status(444)'), 'Should not use non-standard 444 status');
 });
 
