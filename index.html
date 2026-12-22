@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div style="background:#fff8e1;color:#5d4037;font-size:12px;padding:6px 12px;display:flex;justify-content:center;align-items:center;gap:8px;border-bottom:1px solid #ffe0b2;text-align:center;" role="note"><span>Demo mode — your data lives in temporary storage and resets when the server restarts or redeploys.</span><button type="button" aria-label="Dismiss" onclick="this.parentElement.style.display='none'" style="background:none;border:none;cursor:pointer;font-size:14px;line-height:1;color:inherit;">×</button></div>
+  <div id="local-storage-note" style="background:#fff8e1;color:#5d4037;font-size:12px;padding:6px 12px;display:flex;justify-content:center;align-items:center;gap:8px;border-bottom:1px solid #ffe0b2;text-align:center;" role="note"><span>Local-only or temporary storage may reset after a server restart or redeploy.</span><button type="button" aria-label="Dismiss" data-action="dismiss-banner" style="background:none;border:none;cursor:pointer;font-size:14px;line-height:1;color:inherit;">×</button></div>
 
   <div class="app-layout">
 
@@ -25,31 +25,31 @@
       </div>
 
       <nav class="sidebar-nav">
-        <a href="#landing-view" class="nav-item active" onclick="switchView('landing-view', this)">
+        <a href="#landing-view" class="nav-item active" data-view="landing-view">
           <span class="nav-icon">🚀</span> Landing Page
         </a>
-        <a href="#pipeline-view" class="nav-item" onclick="switchView('pipeline-view', this)">
+        <a href="#pipeline-view" class="nav-item" data-view="pipeline-view">
           <span class="nav-icon">📊</span> Sales Pipeline
         </a>
-        <a href="#ingestion-view" class="nav-item" onclick="switchView('ingestion-view', this)">
+        <a href="#ingestion-view" class="nav-item" data-view="ingestion-view">
           <span class="nav-icon">📥</span> Lead Ingestion
         </a>
-        <a href="#scoring-view" class="nav-item" onclick="switchView('scoring-view', this)">
+        <a href="#scoring-view" class="nav-item" data-view="scoring-view">
           <span class="nav-icon">🧠</span> Intent & Scoring
         </a>
-        <a href="#responses-view" class="nav-item" onclick="switchView('responses-view', this)">
+        <a href="#responses-view" class="nav-item" data-view="responses-view">
           <span class="nav-icon">💬</span> Response Center
         </a>
-        <a href="#insights-view" class="nav-item" onclick="switchView('insights-view', this)">
+        <a href="#insights-view" class="nav-item" data-view="insights-view">
           <span class="nav-icon">🎙️</span> Call Insights
         </a>
         
         <div class="nav-divider">ACCOUNT & SETTINGS</div>
 
-        <a href="#account-view" class="nav-item" onclick="switchView('account-view', this)">
+        <a href="#account-view" class="nav-item" data-view="account-view">
           <span class="nav-icon">👤</span> Customer Profile
         </a>
-        <a href="#settings-view" class="nav-item" onclick="switchView('settings-view', this)">
+        <a href="#settings-view" class="nav-item" data-view="settings-view">
           <span class="nav-icon">⚙️</span> System Settings
         </a>
       </nav>
@@ -67,7 +67,8 @@
         <h2 id="view-page-title" style="font-size:1.4rem; font-weight:900;">Product Showcase & Landing Page</h2>
         <div style="display:flex; align-items:center; gap:16px;">
           <div style="font-size:0.85rem; font-weight:700; color:var(--color-purple-dark);" id="topCustomerName">Customer Account Admin</div>
-          <button class="btn btn-primary" onclick="openIngestModal()">+ Register Lead</button>
+          <div id="vr-account" hidden style="display:flex; align-items:center; gap:8px;"><span role="status" style="font-size:0.8rem; font-weight:600; color:var(--text-muted);"></span> <button type="button" class="btn btn-secondary btn-sm">Sign out</button></div>
+          <button class="btn btn-primary" data-action="open-ingest">+ Register Lead</button>
         </div>
       </header>
 
@@ -83,8 +84,8 @@
               Autonomous 128-dimensional AI lead intent scoring, instant 1-click WhatsApp proposal triggers, and 5-stage real-time sales Kanban pipeline.
             </p>
             <div class="hero-actions">
-              <button class="btn btn-primary" onclick="switchView('pipeline-view')">📊 Launch Sales Pipeline</button>
-              <button class="btn btn-mint" onclick="switchView('ingestion-view')">⚡ Run AI Qualifier</button>
+              <button class="btn btn-primary" data-view="pipeline-view">📊 Launch Sales Pipeline</button>
+              <button class="btn btn-mint" data-view="ingestion-view">⚡ Run AI Qualifier</button>
               <a href="https://github.com/voidreformer/leadflow-360-ai" target="_blank" class="btn btn-secondary">📦 View GitHub Repo</a>
             </div>
 
@@ -109,7 +110,7 @@
                   <span style="font-size:0.75rem; color:#94A3B8; display:block;">Deal Priority</span>
                   <strong style="color:#60FF8C; font-size:0.95rem;">High Urgency (ASAP)</strong>
                 </div>
-                <button class="btn btn-mint btn-sm" onclick="openWhatsApp('Hi! Here is your requested LeadFlow 360 AI Enterprise Proposal...')">💬 Trigger WhatsApp Deep-Link</button>
+                <button class="btn btn-mint btn-sm" data-action="whatsapp" data-whatsapp="Hi! Here is your requested LeadFlow 360 AI Enterprise Proposal...">💬 Trigger WhatsApp Deep-Link</button>
               </div>
             </div>
           </div>
@@ -172,7 +173,7 @@
             <p style="color:var(--text-muted); margin-bottom:16px;">Install and run LeadFlow 360 AI in any Node.js environment directly from NPM:</p>
             <div class="code-box">
               <span>npm install leadflow-360-ai</span>
-              <button class="btn btn-mint btn-sm" onclick="navigator.clipboard.writeText('npm install leadflow-360-ai'); alert('Copied to clipboard!');">📋 Copy</button>
+              <button class="btn btn-mint btn-sm" data-action="copy-install">📋 Copy</button>
             </div>
           </div>
         </section>
@@ -265,7 +266,7 @@
               <label style="font-weight:700; display:block; margin-bottom:6px;">Requirement Description</label>
               <textarea id="pageLeadText" rows="6" placeholder="Paste lead inquiry text, budget, project goals..."></textarea>
             </div>
-            <button class="btn btn-mint" onclick="submitPageIngest()">⚡ Run AI Qualification & Ingest</button>
+            <button class="btn btn-mint" data-action="submit-page-ingest">⚡ Run AI Qualification & Ingest</button>
           </div>
         </section>
 
@@ -317,7 +318,7 @@
               <label style="font-weight:700; display:block; margin-bottom:6px;">Call Transcript / Executive Briefing Notes</label>
               <textarea id="insightsTranscriptText" rows="6" placeholder="Paste meeting transcript text..."></textarea>
             </div>
-            <button class="btn btn-primary" onclick="submitInsightsTranscript()">Process Meeting Insights</button>
+            <button class="btn btn-primary" data-action="submit-insights-transcript">Process Meeting Insights</button>
           </div>
         </section>
 
@@ -348,7 +349,7 @@
                 <input type="text" id="editCustEmail" placeholder="Enter Work Email Address">
               </div>
             </div>
-            <button class="btn btn-mint" onclick="saveCustomerProfile()">💾 Save Account Profile</button>
+            <button class="btn btn-mint" data-action="save-profile">💾 Save Account Profile</button>
           </div>
         </section>
 
@@ -376,7 +377,9 @@
               </div>
             </div>
             <div style="margin-top:24px;">
-              <button class="btn btn-mint" onclick="alert('Settings saved successfully!')">💾 Save Settings</button>
+              <label style="font-weight:700; display:block; margin-bottom:6px;">Account Authentication</label>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">When Firebase Google Sign-In mode is enabled (<code>APP_AUTH_MODE=firebase</code>), authentication uses a server-verified <code>HttpOnly; Secure; SameSite=Lax</code> session cookie (<code>__Host-vr-session</code>) with per-owner Supabase RLS isolation. Shared backend credentials are never exposed or stored in browser storage.</p>
+              <div id="apiKeyStatus" role="status" style="font-size:0.85rem; margin-top:8px;"></div>
             </div>
           </div>
         </section>
@@ -391,7 +394,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 style="color:var(--color-purple-dark);">📥 Register Inbound Lead</h3>
-        <button class="close-btn" onclick="closeIngestModal()">&times;</button>
+        <button class="close-btn" data-action="close-ingest">&times;</button>
       </div>
       <div>
         <label style="display:block; margin-bottom:6px; font-weight:700; color:var(--text-muted);">Prospect Name</label>
@@ -410,8 +413,8 @@
         <textarea id="rawTextInput" rows="5" placeholder="Paste inquiry text..."></textarea>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:12px;">
-        <button class="btn btn-secondary" onclick="closeIngestModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="submitLeadIngest()">Run AI Qualification</button>
+        <button class="btn btn-secondary" data-action="close-ingest">Cancel</button>
+        <button class="btn btn-primary" data-action="submit-lead-ingest">Run AI Qualification</button>
       </div>
     </div>
   </div>
@@ -421,7 +424,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 style="color:var(--color-purple-dark);">🎙️ Log Executive Meeting Brief</h3>
-        <button class="close-btn" onclick="closeTranscriptModal()">&times;</button>
+        <button class="close-btn" data-action="close-transcript">&times;</button>
       </div>
       <input type="hidden" id="transcriptLeadId">
       <div>
@@ -429,293 +432,14 @@
         <textarea id="transcriptInput" rows="6" placeholder="Paste transcript notes..."></textarea>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:12px;">
-        <button class="btn btn-secondary" onclick="closeTranscriptModal()">Cancel</button>
-        <button class="btn btn-mint" onclick="submitTranscript()">Process Meeting Insights</button>
+        <button class="btn btn-secondary" data-action="close-transcript">Cancel</button>
+        <button class="btn btn-mint" data-action="submit-transcript">Process Meeting Insights</button>
       </div>
     </div>
   </div>
 
-  <!-- SPA Router & Multi-Page View Logic -->
-  <script>
-    const STAGES = [
-      "Lead Ingestion",
-      "SQL (Sales Qualified)",
-      "Proposal & Negotiation",
-      "Contract Signed",
-      "Archived / Lost"
-    ];
-
-    let cachedLeads = [];
-
-    // XSS guard: escape user-supplied / AI-generated strings before innerHTML
-    function escapeHtml(str) {
-      return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
-    function switchView(viewId, navElem) {
-      document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-
-      const targetView = document.getElementById(viewId);
-      if (targetView) targetView.classList.add('active');
-
-      if (!navElem) {
-        document.querySelectorAll('.nav-item').forEach(n => {
-          if (n.getAttribute('href') === `#${viewId}`) n.classList.add('active');
-        });
-      } else {
-        navElem.classList.add('active');
-      }
-
-      const titles = {
-        'landing-view': 'Product Showcase & Landing Page',
-        'pipeline-view': 'Sales Pipeline',
-        'ingestion-view': 'Lead Ingestion',
-        'scoring-view': 'Intent & Scoring Rules',
-        'responses-view': 'Response Center',
-        'insights-view': 'Call Insights Processor',
-        'account-view': 'Customer Profile',
-        'settings-view': 'System Settings'
-      };
-      document.getElementById('view-page-title').innerText = titles[viewId] || 'Dashboard';
-
-      if (viewId === 'responses-view') renderResponseCenter();
-      if (viewId === 'insights-view') populateInsightsSelect();
-    }
-
-    function saveCustomerProfile() {
-      const name = document.getElementById('editCustName').value || 'Customer Account Admin';
-      const company = document.getElementById('editCustCompany').value || 'Enterprise Client';
-      const email = document.getElementById('editCustEmail').value || 'admin@enterprise.com';
-
-      document.getElementById('custDisplayName').innerText = name;
-      document.getElementById('topCustomerName').innerText = name;
-      document.getElementById('custOrg').innerText = 'Company: ' + company;
-      document.getElementById('custEmail').innerText = 'Email: ' + email;
-
-      const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'CU';
-      document.getElementById('custAvatar').innerText = initials;
-
-      alert("Customer profile updated successfully!");
-    }
-
-    async function fetchLeads() {
-      try {
-        const res = await fetch('/api/leads');
-        const data = await res.json();
-        if (data.success) {
-          cachedLeads = data.leads;
-          renderDashboard(data.stats, data.leads);
-        }
-      } catch (err) {
-        console.error("Error fetching leads:", err);
-      }
-    }
-
-    function renderDashboard(stats, leads) {
-      document.getElementById('statTotalLeads').innerText = stats.totalLeads;
-      document.getElementById('statHotLeads').innerText = stats.hotLeads;
-      document.getElementById('statPipelineVal').innerText = '₹' + stats.totalPipelineValue.toLocaleString('en-IN');
-      document.getElementById('statOverdue').innerText = stats.overdueAlerts;
-
-      STAGES.forEach(stage => {
-        const colId = stage.replace(/[ /()&]/g, '-');
-        const cardElem = document.getElementById(`cards-${colId}`);
-        const countElem = document.getElementById(`count-${colId}`);
-        if (cardElem) cardElem.innerHTML = '';
-        if (countElem) countElem.innerText = '0';
-      });
-
-      const stageMap = {};
-      STAGES.forEach(s => stageMap[s] = []);
-      leads.forEach(l => {
-        if (stageMap[l.stage]) stageMap[l.stage].push(l);
-        else stageMap["Lead Ingestion"].push(l);
-      });
-
-      STAGES.forEach(stage => {
-        const colId = stage.replace(/[ /()&]/g, '-');
-        const container = document.getElementById(`cards-${colId}`);
-        const countElem = document.getElementById(`count-${colId}`);
-        const stageLeads = stageMap[stage] || [];
-        if (countElem) countElem.innerText = stageLeads.length;
-
-        if (container) {
-          stageLeads.forEach(lead => {
-            const card = document.createElement('div');
-            card.className = `lead-card ${lead.score >= 80 ? 'hot-lead' : ''}`;
-            const phoneDigits = String(lead.phone_digits ?? lead.phone ?? '').replace(/\D/g, '');
-            const waDisabled = phoneDigits ? '' : 'disabled title="Add phone number to enable WhatsApp"';
-            card.innerHTML = `
-              <div class="lead-card-header">
-                <div class="lead-name">${escapeHtml(lead.name)}</div>
-                <div class="score-pill">${Number(lead.score)}% Score</div>
-              </div>
-              <div class="lead-intent">${escapeHtml(lead.intent_summary || lead.raw_text)}</div>
-              <div class="lead-meta">
-                <span class="budget-tag">₹${Number(lead.budget_val || 0).toLocaleString('en-IN')}</span>
-                <span class="channel-tag">${escapeHtml(lead.channel)}</span>
-                ${phoneDigits ? `<span class="channel-tag">📞 ${escapeHtml(lead.phone || phoneDigits)}</span>` : ''}
-              </div>
-              <div class="card-actions">
-                <button class="btn btn-secondary btn-sm" data-whatsapp="${escapeHtml(lead.whatsapp_draft)}" data-phone="${escapeHtml(phoneDigits)}" onclick="openWhatsApp(this.dataset.whatsapp, this.dataset.phone)" ${waDisabled}>💬 WhatsApp</button>
-                <button class="btn btn-primary btn-sm" onclick="openTranscriptModal(${Number(lead.id)})">🎙️ Brief</button>
-                <select onchange="updateStage(${Number(lead.id)}, this.value)" style="padding:4px; font-size:0.75rem;">
-                  ${STAGES.map(s => `<option value="${escapeHtml(s)}" ${s === lead.stage ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
-                </select>
-              </div>
-            `;
-            container.appendChild(card);
-          });
-        }
-      });
-    }
-
-    function renderResponseCenter() {
-      const container = document.getElementById('responses-list-container');
-      container.innerHTML = '';
-      if (!cachedLeads.length) {
-        container.innerHTML = '<p style="color:var(--text-muted);">No leads currently in database.</p>';
-        return;
-      }
-
-      cachedLeads.forEach(l => {
-        const box = document.createElement('div');
-        box.className = 'rule-box';
-        box.style.marginBottom = '16px';
-        const phoneDigits = String(l.phone_digits ?? l.phone ?? '').replace(/\D/g, '');
-        const waDisabled = phoneDigits ? '' : 'disabled title="Add phone number to enable WhatsApp"';
-        box.innerHTML = `
-          <h4>${escapeHtml(l.name)} (${escapeHtml(l.stage)}) — ${Number(l.score)}% Score</h4>
-          <p><strong>WhatsApp Draft:</strong> ${escapeHtml(l.whatsapp_draft || 'N/A')}</p>
-          ${phoneDigits ? `<p style="font-size:0.8rem; color:var(--text-muted);">📞 ${escapeHtml(l.phone || phoneDigits)}</p>` : '<p style="font-size:0.8rem; color:var(--text-muted);">📞 No phone number on file</p>'}
-          <div style="margin-top:8px;">
-            <button class="btn btn-mint btn-sm" data-whatsapp="${escapeHtml(l.whatsapp_draft)}" data-phone="${escapeHtml(phoneDigits)}" onclick="openWhatsApp(this.dataset.whatsapp, this.dataset.phone)" ${waDisabled}>💬 Launch WhatsApp</button>
-          </div>
-        `;
-        container.appendChild(box);
-      });
-    }
-
-    function populateInsightsSelect() {
-      const select = document.getElementById('insightsLeadSelect');
-      select.innerHTML = '';
-      if (!cachedLeads.length) {
-        select.innerHTML = '<option value="">No leads available</option>';
-        return;
-      }
-      cachedLeads.forEach(l => {
-        const opt = document.createElement('option');
-        opt.value = l.id;
-        opt.innerText = `${l.name} — ${l.stage}`;
-        select.appendChild(opt);
-      });
-    }
-
-    async function submitPageIngest() {
-      const name = document.getElementById('pageLeadName').value;
-      const contact = document.getElementById('pageLeadContact').value;
-      const phone = document.getElementById('pageLeadPhone').value;
-      const raw_text = document.getElementById('pageLeadText').value;
-      if (!raw_text) return alert("Please enter requirement text");
-
-      const res = await fetch('/api/leads/ingest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, contact, phone, raw_text })
-      });
-      const data = await res.json();
-      if (data.success) {
-        alert("Lead Ingested & Qualified!");
-        fetchLeads();
-        switchView('pipeline-view');
-      }
-    }
-
-    async function submitInsightsTranscript() {
-      const leadId = document.getElementById('insightsLeadSelect').value;
-      const transcript = document.getElementById('insightsTranscriptText').value;
-      if (!transcript) return alert("Please enter transcript text");
-
-      const res = await fetch(`/api/leads/${leadId}/transcript`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript })
-      });
-      const data = await res.json();
-      if (data.success) {
-        alert("Meeting Insights Processed!");
-        fetchLeads();
-        switchView('pipeline-view');
-      }
-    }
-
-    async function updateStage(leadId, newStage) {
-      const res = await fetch(`/api/leads/${leadId}/stage`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stage: newStage })
-      });
-      const data = await res.json();
-      if (data.success) fetchLeads();
-    }
-
-    function openIngestModal() { document.getElementById('ingestModal').classList.add('active'); }
-    function closeIngestModal() { document.getElementById('ingestModal').classList.remove('active'); }
-    async function submitLeadIngest() {
-      const name = document.getElementById('leadNameInput').value;
-      const contact = document.getElementById('leadContactInput').value;
-      const phone = document.getElementById('leadPhoneInput').value;
-      const raw_text = document.getElementById('rawTextInput').value;
-      if (!raw_text) return alert("Please enter raw text");
-      const res = await fetch('/api/leads/ingest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, contact, phone, raw_text })
-      });
-      const data = await res.json();
-      if (data.success) {
-        closeIngestModal();
-        document.getElementById('rawTextInput').value = '';
-        fetchLeads();
-      }
-    }
-
-    function openTranscriptModal(leadId) {
-      document.getElementById('transcriptLeadId').value = leadId;
-      document.getElementById('transcriptModal').classList.add('active');
-    }
-    function closeTranscriptModal() { document.getElementById('transcriptModal').classList.remove('active'); }
-    async function submitTranscript() {
-      const leadId = document.getElementById('transcriptLeadId').value;
-      const transcript = document.getElementById('transcriptInput').value;
-      if (!transcript) return alert("Please enter transcript");
-      const res = await fetch(`/api/leads/${leadId}/transcript`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript })
-      });
-      const data = await res.json();
-      if (data.success) {
-        closeTranscriptModal();
-        document.getElementById('transcriptInput').value = '';
-        fetchLeads();
-      }
-    }
-
-    function openWhatsApp(draft, phone) {
-      const digits = String(phone ?? '').replace(/\D/g, '');
-      const text = encodeURIComponent(draft || "Proposal details");
-      if (digits) {
-        window.open(`https://wa.me/${digits}?text=${text}`, '_blank');
-      } else {
-        // No per-lead phone: generic share picker (hero demo). Lead cards
-        // disable their button instead so they never hit this path.
-        window.open(`https://wa.me/?text=${text}`, '_blank');
-      }
-    }
-
-    fetchLeads();
-  </script>
+  <!-- SPA Router & Multi-Page View Logic (external CSP-safe scripts) -->
+  <script src="/auth/account.js" defer></script>
+  <script src="/client.js" defer></script>
 </body>
 </html>

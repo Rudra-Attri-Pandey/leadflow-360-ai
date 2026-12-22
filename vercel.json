@@ -8,6 +8,7 @@
       "config": {
         "includeFiles": [
           "index.html",
+          "client.js",
           "styles.css",
           "logo.svg",
           "logo.jpg"
@@ -16,6 +17,10 @@
     }
   ],
   "routes": [
+    {
+      "src": "/auth/(.*)",
+      "dest": "/server.js"
+    },
     {
       "src": "/api/(.*)",
       "dest": "/server.js"
