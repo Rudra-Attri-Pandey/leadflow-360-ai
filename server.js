@@ -55,7 +55,7 @@ app.use((req, res, next) => {
 
 // Sensitive-file guard: never expose source, stores, or env files (static
 // serving below serves the project dir, so block internals explicitly).
-const SENSITIVE = /(^|\/)(server|db|supabase)\.js$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git/i;
+const SENSITIVE = /(^|\/)(server|db|supabase)\.js$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git|(^|\/)\.(server|db|supabase)\.js$/i;
 app.use((req, res, next) => {
   let p;
   try { p = decodeURIComponent(req.path); } catch { return res.sendStatus(400); }

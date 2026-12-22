@@ -376,6 +376,9 @@
               </div>
             </div>
             <div style="margin-top:24px;">
+              <label style="font-weight:700; display:block; margin-bottom:6px;">API Key (for authenticated API access)</label>
+              <input type="password" id="settingApiKey" placeholder="Enter API key" style="width:100%; padding:8px; border:1px solid var(--color-border); border-radius:6px; margin-bottom:8px;" onchange="localStorage.setItem('lf_api_key', this.value);"/>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">Stored in browser localStorage only. Never embedded in code.</p>
               <button class="btn btn-mint" onclick="alert('Settings saved successfully!')">💾 Save Settings</button>
             </div>
           </div>
@@ -437,6 +440,13 @@
 
   <!-- SPA Router & Multi-Page View Logic -->
   <script>
+    // API key header helper — reads from localStorage (user-provided, never hardcoded).
+    // Never embed private API keys in frontend code.
+    function getApiKeyHeaders() {
+      const key = localStorage.getItem('lf_api_key') || '';
+      return key ? { 'x-api-key': key } : {};
+    }
+
     const STAGES = [
       "Lead Ingestion",
       "SQL (Sales Qualified)",
@@ -501,7 +511,7 @@
 
     async function fetchLeads() {
       try {
-        const res = await fetch('/api/leads');
+        const res = await fetch('/api/leads', { headers: getApiKeyHeaders() });
         const data = await res.json();
         if (data.success) {
           cachedLeads = data.leads;
@@ -621,7 +631,7 @@
 
       const res = await fetch('/api/leads/ingest', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ name, contact, phone, raw_text })
       });
       const data = await res.json();
@@ -639,7 +649,7 @@
 
       const res = await fetch(`/api/leads/${leadId}/transcript`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ transcript })
       });
       const data = await res.json();
@@ -653,7 +663,7 @@
     async function updateStage(leadId, newStage) {
       const res = await fetch(`/api/leads/${leadId}/stage`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ stage: newStage })
       });
       const data = await res.json();
@@ -670,7 +680,7 @@
       if (!raw_text) return alert("Please enter raw text");
       const res = await fetch('/api/leads/ingest', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ name, contact, phone, raw_text })
       });
       const data = await res.json();
@@ -692,7 +702,7 @@
       if (!transcript) return alert("Please enter transcript");
       const res = await fetch(`/api/leads/${leadId}/transcript`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getApiKeyHeaders() },
         body: JSON.stringify({ transcript })
       });
       const data = await res.json();

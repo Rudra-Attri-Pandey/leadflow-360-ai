@@ -3,6 +3,10 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
+
+// Isolate test databases to the OS temp dir — never write to repo root
+process.env.DATABASE_PATH = path.join(os.tmpdir(), 'leadflow-360-ai-incident-prep-03r3-test.db');
 
 // ============================================================
 // LeadFlow 360 AI — Incident Prep Regression Tests
@@ -91,7 +95,9 @@ test('LeadFlow: static guard blocks sensitive files', async () => {
 
     // Blocked sensitive paths (Express decodes req.path, so test non-encoded forms)
     const blockedPaths = ['/server.js', '/db.js', '/supabase.js', '/.env', '/.git/config'];
-    for (const p of blockedPaths) {
+    // URL-encoded variants that must also be blocked
+    const encodedPaths = ['/%73erver.js', '/%2eserver.js', '/%2edb.js', '/%2eenv', '/package.json'];
+    for (const p of [...blockedPaths, ...encodedPaths]) {
       const res = await fetch(base + p);
       assert.ok(res.status === 404 || res.status === 403, `Expected 404/403 for ${p}, got ${res.status}`);
     }
