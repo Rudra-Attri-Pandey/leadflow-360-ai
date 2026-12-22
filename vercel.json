@@ -8,6 +8,7 @@
       "config": {
         "includeFiles": [
           "index.html",
+          "client.js",
           "styles.css",
           "logo.svg",
           "logo.jpg"

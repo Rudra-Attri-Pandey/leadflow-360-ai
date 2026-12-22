@@ -26,6 +26,9 @@
   --stage-due: #D97706;
   --stage-won: #059669;
   --stage-lost: #E11D48;
+  --color-success: #059669;
+  --color-error: #DC2626;
+  --color-border: #CBD5E1;
 }
 
 * {

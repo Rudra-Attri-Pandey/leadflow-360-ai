@@ -1,3 +1,10 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const TEST_DB_PATH = path.join(os.tmpdir(), 'leadflow-360-ai-no-mercy-test.db');
+process.env.DATABASE_PATH = TEST_DB_PATH;
+process.on('exit', () => { try { fs.rmSync(TEST_DB_PATH, { force: true }); } catch {} });
+
 const { initDB, saveDB } = require('./db');
 const { calculateLeadScore, analyzeLeadText, processSalesTranscript } = require('./app');
 

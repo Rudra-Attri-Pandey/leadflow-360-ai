@@ -22,7 +22,7 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       imgSrc: ["'self'", 'data:'],
       connectSrc: ["'self'"],
     },
@@ -76,40 +76,42 @@ app.use((req, res, next) => {
   next();
 });
 
-// Sensitive-file guard: never expose source, stores, or env files (static
-// serving below serves the project dir, so block internals explicitly).
-const SENSITIVE = /(^|\/)(server|db|supabase)\.js$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git|(^|\/)\.(server|db|supabase)\.js$/i;
+// SECURITY: Explicit public asset allowlist — backend app.js is NEVER served.
+// Iteratively decode + lowercase paths before blocklist/allowlist matching so
+// encoded, double-encoded, case-variant, doc, test, and unknown paths return 404.
+const LEADFLOW_PUBLIC_ASSETS = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/index.html', ['index.html', 'text/html']],
+  ['/client.js', ['client.js', 'application/javascript']],
+  ['/styles.css', ['styles.css', 'text/css']],
+  ['/logo.jpg', ['logo.jpg', 'image/jpeg']],
+  ['/logo.svg', ['logo.svg', 'image/svg+xml']],
+]);
+const LEADFLOW_BLOCKED_PREFIXES = ['/agents.md', '/room.md', '/skill.md', '/claude.md', '/gemini.md', '/llms.txt', '/readme.md', '/test/', '/docs/'];
+const LEADFLOW_BLOCKED_FILES = ['/package.json', '/package-lock.json', '/vercel.json', '/server.js', '/app.js', '/db.js', '/supabase.js', '/.env', '/.npmrc'];
+const SENSITIVE = /(^|\/)(server|app|db|supabase)\.js$|(^|\/)\.env(\.|$)|\.db$|\.sqlite3?$|(^|\/)package(-lock)?\.json$|(^|\/)\.git|(^|\/)\.(server|app|db|supabase)\.js$/i;
 app.use((req, res, next) => {
-  let p;
-  try { p = decodeURIComponent(req.path); } catch { return res.sendStatus(400); }
-  if (SENSITIVE.test(p)) return res.status(404).json({ error: 'Not found' });
-  next();
-});
-
-// Public asset allowlist — only explicitly named frontend assets are served.
-// Everything else (server.js, db.js, .env, .git, AGENTS.md, test/, docs/, vercel.json, etc.) is blocked by default.
-function serveLeadFlowAsset(fileName, contentType) {
-  return (_req, res) => {
-    res.setHeader('Content-Type', contentType);
-    res.sendFile(path.join(__dirname, fileName));
-  };
-}
-
-app.get('/', serveLeadFlowAsset('index.html', 'text/html'));
-app.get('/app.js', serveLeadFlowAsset('app.js', 'application/javascript'));
-app.get('/styles.css', serveLeadFlowAsset('styles.css', 'text/css'));
-app.get('/logo.jpg', serveLeadFlowAsset('logo.jpg', 'image/jpeg'));
-app.get('/logo.svg', serveLeadFlowAsset('logo.svg', 'image/svg+xml'));
-
-// Explicitly block internal docs, test artifacts, config, and server files.
-const LEADFLOW_BLOCKED_PREFIXES = ['/AGENTS.md', '/ROOM.md', '/SKILL.md', '/CLAUDE.md', '/GEMINI.md', '/llms.txt', '/README.md', '/test/', '/docs/'];
-const LEADFLOW_BLOCKED_FILES = ['/package.json', '/package-lock.json', '/vercel.json', '/server.js', '/db.js', '/supabase.js', '/.env', '/.npmrc'];
-app.use((req, res, next) => {
-  const p = req.path;
-  if (LEADFLOW_BLOCKED_PREFIXES.some(prefix => p.startsWith(prefix)) || LEADFLOW_BLOCKED_FILES.includes(p)) {
-    return res.status(404).send('Not found');
+  if (req.path.startsWith('/api')) return next();
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(404).json({ error: 'Not found' });
+  let p = req.path;
+  for (let i = 0; i < 3; i++) {
+    let decoded;
+    try { decoded = decodeURIComponent(p); } catch { return res.sendStatus(400); }
+    if (decoded === p) break;
+    p = decoded;
   }
-  next();
+  const lower = p.toLowerCase();
+  if (SENSITIVE.test(lower)
+      || LEADFLOW_BLOCKED_PREFIXES.some(prefix => lower.startsWith(prefix))
+      || LEADFLOW_BLOCKED_FILES.includes(lower)) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  const asset = LEADFLOW_PUBLIC_ASSETS.get(lower);
+  if (asset) {
+    res.setHeader('Content-Type', asset[1]);
+    return res.sendFile(path.join(__dirname, asset[0]));
+  }
+  return res.status(404).json({ error: 'Not found' });
 });
 
 app.get('/api/leads', requireApiKey, async (req, res) => {
@@ -232,12 +234,12 @@ app.delete('/api/leads/:id', requireApiKey, async (req, res) => {
   }
 });
 
-// Wildcard Route — serve index.html for all SPA non-API requests
-app.get('*', (req, res) => {
+// Return 404 for unknown API or non-allowlisted routes (never fall through to index.html)
+app.use((req, res) => {
   if (req.path.startsWith('/api')) {
-    return res.status(404).json({ error: "API endpoint not found" });
+    return res.status(404).json({ error: 'API endpoint not found' });
   }
-  res.sendFile(path.join(__dirname, 'index.html'));
+  return res.status(404).json({ error: 'Not found' });
 });
 
 if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {

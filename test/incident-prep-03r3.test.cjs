@@ -5,8 +5,9 @@ const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
 
-// Isolate test databases to the OS temp dir — never write to repo root
-process.env.DATABASE_PATH = path.join(os.tmpdir(), 'leadflow-360-ai-incident-prep-03r3-test.db');
+// Declare TEST_DB_PATH so process.on('exit') cleanup actually deletes it.
+const TEST_DB_PATH = path.join(os.tmpdir(), 'leadflow-360-ai-incident-prep-03r3-test.db');
+process.env.DATABASE_PATH = TEST_DB_PATH;
 
 // ============================================================
 // LeadFlow 360 AI — Incident Prep Regression Tests
@@ -93,18 +94,34 @@ test('LeadFlow: static guard blocks sensitive files', async () => {
     await once(server, 'listening');
     const base = 'http://127.0.0.1:' + server.address().port;
 
-    // Blocked sensitive paths (Express decodes req.path, so test non-encoded forms)
-    const blockedPaths = ['/server.js', '/db.js', '/supabase.js', '/.env', '/.git/config'];
-    // URL-encoded variants that must also be blocked
-    const encodedPaths = ['/%73erver.js', '/%2eserver.js', '/%2edb.js', '/%2eenv', '/package.json'];
-    for (const p of [...blockedPaths, ...encodedPaths]) {
+    // Blocked sensitive paths (including backend app.js, encoded, double-encoded, and case variants)
+    const blockedPaths = [
+      '/server.js', '/app.js', '/db.js', '/supabase.js', '/.env', '/.git/config',
+      '/%73erver.js', '/%2573erver.js', '/%2eserver.js', '/%2edb.js', '/%2eenv',
+      '/package.json', '/vercel.json', '/%76ercel.json',
+      '/AGENTS.md', '/agents.md', '/%41GENTS.md',
+      '/test/api.test.cjs', '/%74est/api.test.cjs', '/docs/JOURNAL.md', '/%64ocs/JOURNAL.md',
+      '/nonexistent-probe.xyz',
+    ];
+    for (const p of blockedPaths) {
       const res = await fetch(base + p);
       assert.ok(res.status === 404 || res.status === 403, `Expected 404/403 for ${p}, got ${res.status}`);
     }
+    const clientRes = await fetch(base + '/client.js');
+    assert.equal(clientRes.status, 200, 'Expected /client.js allowlisted asset to return 200');
   } finally {
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
   }
+});
+
+test('LeadFlow: index.html is CSP-safe (external client.js, no inline scripts or handlers)', async () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('<script src="/client.js" defer></script>'), 'index.html must load /client.js');
+  assert.ok(!/<script(?:\s[^>]*)?>[\s\S]+?<\/script>/i.test(html.replace(/<script\s+src="\/client\.js"\s+defer><\/script>/i, '')), 'index.html must not contain inline scripts');
+  assert.ok(!/\son(click|change|submit|input)=/i.test(html), 'index.html must not contain inline event handlers');
+  const clientJs = fs.readFileSync(path.join(__dirname, '..', 'client.js'), 'utf8');
+  assert.ok(!/\son(click|change|submit|input)=/i.test(clientJs), 'client.js must not inject inline event handlers');
 });
 
 test('LeadFlow: non-existent API route returns 404 not 444', async () => {
